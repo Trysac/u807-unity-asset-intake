@@ -4,11 +4,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- Two targets: netstandard2.1 is what the Unity editor loads, net10.0 is the command and the
+         tests. The empty TargetFramework clears the single target of Directory.Build.props. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <AssemblyName>Trysac.UnityAssetIntake</AssemblyName>
     <RootNamespace>Trysac.UnityAssetIntake</RootNamespace>
     <PackageId>Trysac.UnityAssetIntake</PackageId>
     <Version>0.1.0</Version>
-    <Description>Unity editor package and engine-free command that imports assets from a manifest, ships default presets, reports names, size, compression, scale and colour per type and platform, and logs provenance</Description>
+    <Description>Engine-free core that validates Unity asset imports against a manifest: names, size, compression, scale and colour per type and platform, a rename plan and provenance records</Description>
     <Authors>Miguel Gomez</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Trysac/u807-unity-asset-intake</PackageProjectUrl>
@@ -16,6 +20,10 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />

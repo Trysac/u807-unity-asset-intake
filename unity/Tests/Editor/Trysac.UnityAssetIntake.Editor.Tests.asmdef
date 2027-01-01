@@ -1,0 +1,14 @@
+{
+    "name": "Trysac.UnityAssetIntake.Editor.Tests",
+    "rootNamespace": "Trysac.UnityAssetIntake.Editor.Tests",
+    "references": ["Trysac.UnityAssetIntake.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll", "Trysac.UnityAssetIntake.dll", "System.Text.Json.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
