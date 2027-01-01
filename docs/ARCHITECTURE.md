@@ -15,8 +15,9 @@
 
 ## Decisions
 
-- A missing measure is null, never 0; any null measure gives verdict `not_measured` (exit 3). Empty input is `not_measured`.
+- A missing measure is null, never 0; a null measure gives verdict `not_measured` (exit 3) unless there is also an error, which wins (exit 1). Empty input is `not_measured`.
 - A limit missing from the limits file is the finding `no-limit`, severity error.
 - The codes `TEXTURE_TOO_LARGE` and `TEXTURE_UNCOMPRESSED` are cited in messages. The threshold is size strictly greater than the limit (assumption, not yet confirmed against the u512 tool).
-- Nothing is modified without `--apply`; files are moved together with their `.meta` (GUID kept), never overwritten or deleted.
-- The Unity Editor adapter (AssetImporter reading, `AssetDatabase.MoveAsset`, menu item, `-executeMethod`) and the UPM package files (`Presets/`, `.meta` files) are not part of this version.
+- The command line tool is read only. Renames happen only in the Unity editor, through `AssetDatabase.MoveAsset` (GUID kept), after every move has been validated.
+- `unity/` is the UPM package: importer reader, `AssetDatabase` rename adapter, menu and `-executeMethod` entry. It uses the core as a compiled assembly built into `unity/Editor/Plugins/` (not committed).
+- There is no `AssetPostprocessor` and no settings applier: see [ADR 0003](decisions/0003-unity-package-that-reads-and-renames-only.md).

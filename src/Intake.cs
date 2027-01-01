@@ -9,8 +9,8 @@ public static class Intake
     /// <returns>The result with findings, rename plan and verdict.</returns>
     public static IntakeResult Evaluate(Manifest manifest, IImportSettingsSource source)
     {
-        ArgumentNullException.ThrowIfNull(manifest);
-        ArgumentNullException.ThrowIfNull(source);
+        Guard.NotNull(manifest, nameof(manifest));
+        Guard.NotNull(source, nameof(source));
         var scoped = manifest.Assets.Where(a => InScope(manifest.Folders, a.Path)).ToList();
         var findings = new List<Finding>();
         var plan = RenamePlanner.Plan(scoped.Select(a => a.Path).ToList());
@@ -49,13 +49,13 @@ public static class Intake
         }
         var unmeasured = findings.Exists(f => f.Rule is "not-measured" or "no-assets");
         string verdict;
-        if (unmeasured)
-        {
-            verdict = "not_measured";
-        }
-        else if (findings.Exists(f => f.Severity == "error"))
+        if (findings.Exists(f => f.Severity == "error"))
         {
             verdict = "fail";
+        }
+        else if (unmeasured)
+        {
+            verdict = "not_measured";
         }
         else if (findings.Exists(f => f.Severity == "warning"))
         {

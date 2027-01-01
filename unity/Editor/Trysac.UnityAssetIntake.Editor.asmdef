@@ -1,0 +1,14 @@
+{
+    "name": "Trysac.UnityAssetIntake.Editor",
+    "rootNamespace": "Trysac.UnityAssetIntake.Editor",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["Trysac.UnityAssetIntake.dll", "System.Text.Json.dll"],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

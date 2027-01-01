@@ -17,7 +17,7 @@ public static class MetaReader
     /// <exception cref="IntakeException">Code input-too-large over 1000000 characters.</exception>
     public static ImportSettings Parse(AssetType type, string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
+        Guard.NotNull(text, nameof(text));
         if (text.Length > MaxChars)
         {
             throw new IntakeException("input-too-large", ".meta exceeds 1000000 characters");
@@ -159,7 +159,7 @@ public static class MetaReader
             switch (key)
             {
                 case "buildTarget":
-                    Target = val;
+                    Target = ManifestParser.PlatformName(val);
                     break;
                 case "maxTextureSize":
                     Max = Int(val);
@@ -187,14 +187,14 @@ public sealed class MetaSettingsSource : IImportSettingsSource
     /// <param name="readMeta">Returns the .meta text of an asset path, or null when there is none.</param>
     public MetaSettingsSource(Func<string, string?> readMeta)
     {
-        ArgumentNullException.ThrowIfNull(readMeta);
+        Guard.NotNull(readMeta, nameof(readMeta));
         _readMeta = readMeta;
     }
 
     /// <inheritdoc/>
     public ImportSettings? Read(AssetEntry asset)
     {
-        ArgumentNullException.ThrowIfNull(asset);
+        Guard.NotNull(asset, nameof(asset));
         var text = _readMeta(asset.Path);
         return text == null ? null : MetaReader.Parse(asset.Type, text);
     }

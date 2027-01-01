@@ -9,7 +9,7 @@ public sealed class ProvenanceSchemaTests
 {
     private const string U801 = """{"origin":"generated","tool":"u801","plan":"free","prompt_ref":"p1","license":"CC0","source_url":"https://example.invalid/a","created_at":"2024-05-01T00:00:00Z","asset":"Assets/Art/hero.png","cost":{"amount":null,"unit":"USD","service":"unknown","basis":"unknown"}}""";
 
-    private static string SourceDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+    internal static string SourceDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     [Fact(DisplayName = "same-record-as-u801")]
     public void SameRecordAsU801()
@@ -116,7 +116,7 @@ public sealed class ProvenanceSchemaTests
         Assert.True(report["summary"]!.GetValue<string>().Length <= 200);
         Assert.Equal("asset-intake", report["tool"]!.GetValue<string>());
         var text = ReportBuilder.Render(r);
-        Assert.Contains("verdict: not_measured", text, StringComparison.Ordinal);
+        Assert.Contains("verdict: fail", text, StringComparison.Ordinal);
         Assert.Contains("texture-size-uncompressed", text, StringComparison.Ordinal);
         Assert.Throws<ArgumentNullException>(() => ReportBuilder.Render(null!));
     }

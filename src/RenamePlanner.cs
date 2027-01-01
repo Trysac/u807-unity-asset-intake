@@ -10,7 +10,7 @@ public static class RenamePlanner
     /// <returns>The target path; equal to the input when nothing changes.</returns>
     public static string Target(string path)
     {
-        ArgumentNullException.ThrowIfNull(path);
+        Guard.NotNull(path, nameof(path));
         var slash = path.LastIndexOf('/');
         var dir = slash < 0 ? string.Empty : path[..(slash + 1)];
         var file = slash < 0 ? path : path[(slash + 1)..];
@@ -40,7 +40,7 @@ public static class RenamePlanner
     /// <returns>The plan.</returns>
     public static RenamePlan Plan(IReadOnlyList<string> paths)
     {
-        ArgumentNullException.ThrowIfNull(paths);
+        Guard.NotNull(paths, nameof(paths));
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in paths)
         {
@@ -76,8 +76,8 @@ public static class RenameApplier
     /// <exception cref="IntakeException">Code move-failed when a move returns an error.</exception>
     public static int Apply(IReadOnlyList<RenameOp> ops, IAssetEditor editor)
     {
-        ArgumentNullException.ThrowIfNull(ops);
-        ArgumentNullException.ThrowIfNull(editor);
+        Guard.NotNull(ops, nameof(ops));
+        Guard.NotNull(editor, nameof(editor));
         var done = 0;
         editor.StartAssetEditing();
         try
@@ -97,52 +97,5 @@ public static class RenameApplier
             editor.StopAssetEditing();
         }
         return done;
-    }
-}
-
-/// <summary>Moves asset files together with their .meta file (so the GUID is kept); never overwrites or deletes.</summary>
-public sealed class FileAssetEditor : IAssetEditor
-{
-    private readonly string _root;
-
-    /// <summary>Creates the editor.</summary>
-    /// <param name="root">The project root folder.</param>
-    public FileAssetEditor(string root)
-    {
-        ArgumentNullException.ThrowIfNull(root);
-        _root = root;
-    }
-
-    /// <inheritdoc/>
-    public void StartAssetEditing()
-    {
-    }
-
-    /// <inheritdoc/>
-    public void StopAssetEditing()
-    {
-    }
-
-    /// <inheritdoc/>
-    public string MoveAsset(string from, string destination)
-    {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(destination);
-        var src = Path.Combine(_root, from);
-        var dst = Path.Combine(_root, destination);
-        if (!File.Exists(src))
-        {
-            return File.Exists(dst) ? string.Empty : "source missing";
-        }
-        if (File.Exists(dst))
-        {
-            return "target exists";
-        }
-        File.Move(src, dst);
-        if (File.Exists(src + ".meta") && !File.Exists(dst + ".meta"))
-        {
-            File.Move(src + ".meta", dst + ".meta");
-        }
-        return string.Empty;
     }
 }

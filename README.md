@@ -1,16 +1,26 @@
 # unity-asset-intake
 
-> **Maturity: L1. This tool was not tested inside Unity.** The pure core is tested with `dotnet test`; the Unity Editor adapter, the UPM package layout and the `Presets/` files are not part of this version.
+> **Maturity: L1.** The core and the command line tool are tested with `dotnet test`. The Unity package was compiled and its EditMode tests were run locally in Unity 6000.3.27f1 on Windows; CI does not run Unity.
 
 Manifest-driven verdict on Unity asset imports: names, size, compression, scale, colour space, collisions, plus a provenance record (origin, plan, prompt reference, licence, source, cost) per asset.
 
 ## Install
 
-From the repository until the package is published:
+Command line tool, without Unity (needs the .NET 10 SDK):
 
 ```
-dotnet add reference path/to/src/Library.csproj
+dotnet run --project cli -- import manifest.json --json --root path/to/UnityProject
 ```
+
+Unity package (Unity 6000.3 or later). The compiled core is not committed, so build it once before you add the package:
+
+```
+dotnet publish src/Library.csproj -c Release -f netstandard2.1 -o unity/Editor/Plugins
+```
+
+Then add `"com.trysac.unity-asset-intake": "file:path/to/unity-asset-intake/unity"` to `Packages/manifest.json`.
+
+As a library: `dotnet add reference path/to/src/Library.csproj`.
 
 ## Usage
 
@@ -22,7 +32,15 @@ var result = Intake.Evaluate(manifest, source);
 Console.WriteLine($"{result.Verdict} exit={result.ExitCode}");
 ```
 
-Command line entry point `Cli.Run`: `import manifest.json [--apply] [--json] [--records] [--root DIR]` and `validate manifest.json`. Exit codes: 0 pass or advisory, 1 error findings, 2 usage or configuration (`manifest-invalid`), 3 not measured. Nothing is modified without `--apply`; `--apply` moves a file together with its `.meta` and never overwrites or deletes.
+Command line: `import manifest.json [--json] [--records] [--root DIR]` and `validate manifest.json`. It reads each asset's `.meta` file and never changes anything; `--apply` is refused with exit code 2, because only the Unity editor can rename an asset safely. The output is a verdict and a summary for people, then the report as one JSON line with `--json`, the records as one JSON line with `--records`, and one `plan:` line per proposed rename. Platform names are the ones Unity uses (`Standalone`, `Android`, `iOS`, `WebGL`); `iPhone` is read as `iOS`.
+
+In Unity:
+
+- `Tools > Asset Intake > Check Manifest...` prints the findings and the proposed renames.
+- `Tools > Asset Intake > Apply Renames...` asks for confirmation and renames through `AssetDatabase`, so GUIDs and references are kept.
+- Batch mode: `Unity -batchmode -quit -projectPath DIR -executeMethod Trysac.UnityAssetIntake.Editor.IntakeCommand.Run -intakeManifest FILE [-intakeReport FILE] [-intakeRecords FILE] [-intakeApply]`.
+
+Exit codes of both commands: 0 pass or advisory, 1 error findings, 2 usage or configuration (`manifest-invalid`), 3 not measured.
 
 ## Manifest
 
@@ -30,7 +48,11 @@ Folders in scope, limits per type (`max_size`, `require_compression`, `colour_sp
 
 ## Unity Presets and Project Auditor
 
-This tool writes no import setting. Use Unity Presets (set as default presets by folder) to set import settings and Project Auditor to list texture, mesh and audio import data; use this tool for the manifest verdict and provenance.
+This tool writes no import setting and installs no `AssetPostprocessor`. `unity/Presets/` has starting presets for colour textures, normal maps, models and audio: apply them by hand or as default presets. Use Unity Presets to set import settings and Project Auditor to list texture, mesh and audio import data; use this tool for the manifest verdict and provenance.
+
+## Related tool
+
+[u512-unity-asset-auditor](https://github.com/Trysac/u512-unity-asset-auditor) audits the assets of a whole project. This tool only checks the files declared in a manifest and records where they came from.
 
 ## Contracts
 

@@ -9,10 +9,10 @@ namespace Trysac.UnityAssetIntake;
 public static class Schemas
 {
     /// <summary>Text of the C1 schema.</summary>
-    public const string ProvenanceV2Json = """{"type":"object","additionalProperties":false,"required":["origin","tool","plan","prompt_ref","license","source_url","created_at"],"properties":{"origin":{"type":"string","enum":["generated","in_engine","sourced"]},"tool":{"type":"string","minLength":1,"maxLength":120},"plan":{"type":"string"},"prompt_ref":{"type":"string"},"license":{"type":"string"},"source_url":{"type":"string"},"created_at":{"type":"string","format":"date-time"},"sha256":{"type":"string","pattern":"^[0-9a-fA-F]{64}$"},"asset":{"type":"string","minLength":1,"format":"relative-path"},"commercial_use":{"type":"string","enum":["yes","no","unknown"]},"cost":{"type":"object","additionalProperties":false,"required":["amount","unit","service","basis"],"properties":{"amount":{"type":["number","null"],"minimum":0},"unit":{"type":"string","enum":["USD","credits"]},"service":{"type":"string"},"basis":{"type":"string","enum":["invoice","list_price","estimate","unknown"]}},"anyOf":[{"properties":{"basis":{"enum":["invoice","list_price","estimate"]}}},{"properties":{"basis":{"const":"unknown"},"amount":{"type":"null"}}}]}}}""";
+    public const string ProvenanceV2Json = """{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://portafolio.local/contratos/juegos/asset-provenance.v2.schema.json","title":"asset-provenance.v2","description":"Procedencia de un recurso de juego. v1 (los 7 campos de u801) se sigue leyendo; v2 agrega campos opcionales. Los créditos de dos servicios no se suman.","type":"object","required":["origin","tool","plan","prompt_ref","license","source_url","created_at"],"additionalProperties":false,"properties":{"origin":{"enum":["generated","in_engine","sourced"]},"tool":{"type":"string","minLength":1,"maxLength":120},"plan":{"type":"string","maxLength":120},"prompt_ref":{"type":"string","maxLength":200},"license":{"type":"string","maxLength":200},"source_url":{"type":"string","maxLength":500},"created_at":{"type":"string","format":"date-time"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"asset":{"type":"string","pattern":"^(?![/\\\\])(?!.*\\.\\.)[^\\\\:]+$","description":"Ruta relativa al proyecto, sin barra inicial, sin .. y sin unidad de Windows."},"commercial_use":{"enum":["yes","no","unknown"]},"cost":{"type":"object","required":["amount","unit","service","basis"],"additionalProperties":false,"properties":{"amount":{"type":["number","null"],"minimum":0},"unit":{"enum":["USD","credits"]},"service":{"type":"string","minLength":1,"maxLength":120},"basis":{"enum":["invoice","list_price","estimate","unknown"]}},"if":{"properties":{"basis":{"const":"unknown"}}},"then":{"properties":{"amount":{"type":"null"}}}}}}""";
 
     /// <summary>Text of the C5 schema.</summary>
-    public const string ToolReportV1Json = """{"type":"object","additionalProperties":false,"required":["tool","tool_version","date","inputs","config_sha256","verdict","findings","summary"],"properties":{"tool":{"type":"string"},"tool_version":{"type":"string"},"date":{"type":"string","format":"date-time"},"inputs":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"type":"string"},"sha256":{"type":"string","pattern":"^[0-9a-fA-F]{64}$"}}}},"config_sha256":{"type":"string","pattern":"^[0-9a-fA-F]{64}$"},"verdict":{"type":"string","enum":["pass","fail","advisory","not_measured"]},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["rule","severity","subject","value","limit","message"],"properties":{"rule":{"type":"string"},"severity":{"type":"string","enum":["info","warning","error"]},"subject":{"type":"string"},"value":{"type":["number","string","boolean","null"]},"limit":{"type":["number","string","boolean","null"]},"message":{"type":"string"}}}},"summary":{"type":"string","maxLength":200}}}""";
+    public const string ToolReportV1Json = """{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://portafolio.local/contratos/juegos/tool-report.v1.schema.json","title":"tool-report.v1","description":"Informe común de herramientas con comando. Los conjuntos MCP conservan su respuesta actual.","type":"object","required":["tool","tool_version","date","inputs","config_sha256","verdict","findings","summary"],"additionalProperties":false,"properties":{"tool":{"type":"string","minLength":1,"maxLength":120},"tool_version":{"type":"string","minLength":1,"maxLength":60},"date":{"type":"string","format":"date-time"},"inputs":{"type":"array","items":{"type":"object","required":["path","sha256"],"additionalProperties":false,"properties":{"path":{"type":"string","minLength":1,"maxLength":300},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}},"config_sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"verdict":{"enum":["pass","fail","advisory","not_measured"]},"findings":{"type":"array","items":{"type":"object","required":["rule","severity","subject","value","limit","message"],"additionalProperties":false,"properties":{"rule":{"type":"string","minLength":1,"maxLength":120},"severity":{"enum":["info","warning","error"]},"subject":{"type":"string","minLength":1,"maxLength":300},"value":{"type":["number","string","boolean","null"]},"limit":{"type":["number","string","boolean","null"]},"message":{"type":"string","minLength":1,"maxLength":300}}}},"summary":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\n]+$"}}}""";
 
     /// <summary>Gets the parsed C1 schema.</summary>
     public static JsonElement ProvenanceV2 { get; } = JsonDocument.Parse(ProvenanceV2Json).RootElement;
@@ -32,7 +32,7 @@ public static class SchemaValidator
     /// <returns>The error messages; empty when valid.</returns>
     public static IReadOnlyList<string> Validate(JsonElement schema, JsonNode instance)
     {
-        ArgumentNullException.ThrowIfNull(instance);
+        Guard.NotNull(instance, nameof(instance));
         using var doc = JsonDocument.Parse(instance.ToJsonString());
         var errors = new List<string>();
         Check(schema, doc.RootElement, "$", errors);
@@ -116,6 +116,16 @@ public static class SchemaValidator
                 errs.Add(path + ": matches no alternative");
             }
         }
+        if (s.TryGetProperty("if", out var condition) && s.TryGetProperty("then", out var consequence))
+        {
+            var unmet = new List<string>();
+            Check(condition, v, path, unmet);
+            if (unmet.Count == 0)
+            {
+                Check(consequence, v, path, errs);
+            }
+        }
+
         switch (v.ValueKind)
         {
             case JsonValueKind.String:

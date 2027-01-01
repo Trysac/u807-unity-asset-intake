@@ -1,0 +1,9 @@
+{
+  "name": "com.trysac.unity-asset-intake",
+  "version": "0.1.0",
+  "displayName": "Unity Asset Intake",
+  "description": "Manifest-driven verdict on asset imports, with rename proposals and provenance records. Reads import settings and never writes them.",
+  "unity": "6000.3",
+  "license": "MIT",
+  "author": { "name": "Trysac", "url": "https://github.com/Trysac" }
+}

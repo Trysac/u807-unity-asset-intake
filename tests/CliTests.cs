@@ -55,7 +55,7 @@ public sealed class CliTests
         using var dir = new TempDir();
         var manifest = dir.Write("manifest.json", "{ not json");
         var before = Directory.GetFiles(dir.Root, "*", SearchOption.AllDirectories);
-        var (code, _, err) = Run("import", manifest, "--apply");
+        var (code, _, err) = Run("import", manifest);
         Assert.Equal(2, code);
         Assert.Contains("manifest-invalid", err, StringComparison.Ordinal);
         Assert.Equal(before, Directory.GetFiles(dir.Root, "*", SearchOption.AllDirectories));
@@ -84,23 +84,19 @@ public sealed class CliTests
     }
 
     [Fact]
-    public void ApplyRenamesKeepingTheMetaAndASecondRunChangesNothing()
+    public void RenamesAreOnlyProposedAndApplyIsRefused()
     {
         using var dir = new TempDir();
         var manifest = dir.Write("manifest.json", Fx.Manifest(new List<string> { Fx.Asset("Assets/Art/my cool mesh.fbx", "model") }));
         dir.Write("Assets/Art/my cool mesh.fbx", "mesh");
         dir.Write("Assets/Art/my cool mesh.fbx.meta", Fx.ModelMeta());
+        var before = Directory.GetFiles(dir.Root, "*", SearchOption.AllDirectories).Order().ToList();
         var plan = Run("import", manifest);
         Assert.Equal(1, plan.Code);
         Assert.Contains("plan: Assets/Art/my cool mesh.fbx -> Assets/Art/my_cool_mesh.fbx", plan.Out, StringComparison.Ordinal);
-        Assert.True(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "my cool mesh.fbx")));
         var applied = Run("import", manifest, "--apply");
-        Assert.Contains("renamed: 1", applied.Out, StringComparison.Ordinal);
-        Assert.True(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "my_cool_mesh.fbx.meta")));
-        Assert.False(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "my cool mesh.fbx")));
-        var before = Directory.GetFiles(dir.Root, "*", SearchOption.AllDirectories).Order().ToList();
-        var second = Run("import", manifest, "--apply");
-        Assert.Contains("renamed: 0", second.Out, StringComparison.Ordinal);
+        Assert.Equal(2, applied.Code);
+        Assert.Contains("never renames files", applied.Err, StringComparison.Ordinal);
         Assert.Equal(before, Directory.GetFiles(dir.Root, "*", SearchOption.AllDirectories).Order().ToList());
     }
 

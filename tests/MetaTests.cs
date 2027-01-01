@@ -20,6 +20,18 @@ public sealed class MetaTests
     }
 
     [Fact]
+    public void TheOldNameOfIosIsTheSamePlatform()
+    {
+        var block = Fx.AndroidBlock(4096, 1).Replace("Android", "iPhone", StringComparison.Ordinal);
+        Assert.Equal(4096, MetaReader.Parse(AssetType.Texture, Fx.TexMeta(1024, 1, 1, 0, block)).Platforms["iOS"].MaxSize);
+
+        const string Limits = """{"folders":["Assets/A"],"limits":{"texture":{"platforms":{"iPhone":{"max_size":512}ALSO}}},"assets":[]}""";
+        var manifest = ManifestParser.Parse(Limits.Replace("ALSO", "", StringComparison.Ordinal));
+        Assert.Equal(512, manifest.Limits[AssetType.Texture].Platforms["iOS"].MaxSize);
+        Assert.ThrowsAny<Exception>(() => ManifestParser.Parse(Limits.Replace("ALSO", ""","iOS":{"max_size":256}""", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void IgnoresPlatformsThatAreNotOverridden()
     {
         var s = MetaReader.Parse(AssetType.Texture, Fx.TexMeta(1024, 1, 1, 0, Fx.AndroidBlock(4096, 1, 0)));

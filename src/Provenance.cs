@@ -21,7 +21,7 @@ public static class Provenance
     /// <returns>The record.</returns>
     public static JsonObject Build(AssetEntry asset, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(asset);
+        Guard.NotNull(asset, nameof(asset));
         var cost = new JsonObject
         {
             ["amount"] = asset.Cost.Amount.HasValue ? JsonValue.Create(asset.Cost.Amount.Value) : null,

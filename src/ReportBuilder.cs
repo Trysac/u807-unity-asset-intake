@@ -18,7 +18,7 @@ public static class ReportBuilder
     /// <returns>The summary.</returns>
     public static string Summary(IntakeResult result)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        Guard.NotNull(result, nameof(result));
         var errors = result.Findings.Count(f => f.Severity == "error");
         var warnings = result.Findings.Count(f => f.Severity == "warning");
         var unmeasured = result.Findings.Count(f => f.Rule is "not-measured" or "no-assets");
@@ -34,7 +34,7 @@ public static class ReportBuilder
     /// <returns>The report.</returns>
     public static JsonObject Build(IntakeResult result, string manifestName, string manifestSha, string configSha, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        Guard.NotNull(result, nameof(result));
         var findings = new JsonArray();
         foreach (var f in result.Findings)
         {
@@ -42,15 +42,15 @@ public static class ReportBuilder
             {
                 ["rule"] = f.Rule,
                 ["severity"] = f.Severity,
-                ["subject"] = f.Subject,
+                ["subject"] = Strings.Trunc(f.Subject, 300),
                 ["value"] = ToNode(f.Value),
                 ["limit"] = ToNode(f.Limit),
-                ["message"] = f.Message,
+                ["message"] = Strings.Trunc(f.Message, 300),
             });
         }
         var inputs = new JsonArray
         {
-            new JsonObject { ["path"] = manifestName, ["sha256"] = manifestSha },
+            new JsonObject { ["path"] = Strings.Trunc(manifestName, 300), ["sha256"] = manifestSha },
         };
         return new JsonObject
         {
@@ -102,12 +102,12 @@ public static class ReportBuilder
     /// <returns>The text.</returns>
     public static string Render(IntakeResult result)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        Guard.NotNull(result, nameof(result));
         var sb = new StringBuilder();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"verdict: {result.Verdict}");
+        sb.AppendLine(FormattableString.Invariant($"verdict: {result.Verdict}"));
         foreach (var f in result.Findings)
         {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"[{f.Severity}] {f.Rule} {f.Subject}: {f.Message}");
+            sb.AppendLine(FormattableString.Invariant($"[{f.Severity}] {f.Rule} {f.Subject}: {f.Message}"));
         }
         sb.AppendLine(Summary(result));
         return sb.ToString();

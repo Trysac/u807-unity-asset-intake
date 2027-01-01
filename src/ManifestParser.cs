@@ -17,7 +17,7 @@ public static class ManifestParser
     private static readonly string[] Commercial = ["yes", "no", "unknown"];
     private static readonly string[] Colours = ["sRGB", "linear"];
     private static readonly string[] Loads = ["DecompressOnLoad", "CompressedInMemory", "Streaming"];
-    private static readonly Regex Hex64 = new("^[0-9a-fA-F]{64}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    private static readonly Regex Hex64 = new(@"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>Parses a manifest.</summary>
     /// <param name="json">The manifest text.</param>
@@ -25,7 +25,7 @@ public static class ManifestParser
     /// <exception cref="IntakeException">Code manifest-invalid, or input-too-large over 1000000 characters.</exception>
     public static Manifest Parse(string json)
     {
-        ArgumentNullException.ThrowIfNull(json);
+        Guard.NotNull(json, nameof(json));
         if (json.Length > MaxChars)
         {
             throw new IntakeException("input-too-large", "manifest exceeds 1000000 characters");
@@ -98,6 +98,9 @@ public static class ManifestParser
         return map;
     }
 
+    /// <summary>Unity wrote iOS as "iPhone" in older projects and writes "iOS" now; both mean one platform.</summary>
+    internal static string PlatformName(string name) => name == "iPhone" ? "iOS" : name;
+
     private static TypeLimits ReadLimits(JsonElement element, string where, bool allowPlatforms)
     {
         var o = new Obj(element, where);
@@ -120,7 +123,12 @@ public static class ManifestParser
                 {
                     throw Obj.Bad(where + ".platforms has an invalid name");
                 }
-                platforms[p.Name] = ReadLimits(p.Value, where + ".platform", false);
+                var name = PlatformName(p.Name);
+                if (platforms.ContainsKey(name))
+                {
+                    throw Obj.Bad(where + ".platforms names the same platform twice");
+                }
+                platforms[name] = ReadLimits(p.Value, where + ".platform", false);
             }
         }
         o.Done();
@@ -144,22 +152,22 @@ public static class ManifestParser
     private static AssetEntry ReadAsset(JsonElement item)
     {
         var o = new Obj(item, "asset");
-        var path = o.Str("path");
+        var path = o.Str("path", 260);
         if (!PathRules.IsSafeRelative(path))
         {
             throw Obj.Bad("asset.path must be relative without .. or backslash");
         }
         var type = ParseType(o.Str("type")) ?? throw Obj.Bad("asset.type is unknown");
         var origin = o.Choice("origin", Origins);
-        var plan = o.Str("plan");
-        var prompt = o.Str("prompt_ref");
-        var license = o.Str("license");
-        var source = o.Str("source_url");
+        var plan = o.Str("plan", 120);
+        var prompt = o.Str("prompt_ref", 200);
+        var license = o.Str("license", 200);
+        var source = o.Str("source_url", 500);
         var cost = ReadCost(o);
         var sha = o.OptStr("sha256", 64);
         if (sha != null && !Hex64.IsMatch(sha))
         {
-            throw Obj.Bad("asset.sha256 must be 64 hex characters");
+            throw Obj.Bad("asset.sha256 must be 64 lowercase hex characters");
         }
         var commercial = o.OptChoice("commercial_use", Commercial);
         var normal = o.OptBool("normal_map");
@@ -176,7 +184,12 @@ public static class ManifestParser
         var c = new Obj(ce, "asset.cost");
         var amount = c.OptNumber("amount", true);
         var unit = c.Choice("unit", Units);
-        var service = c.Str("service");
+        var service = c.Str("service", 120);
+        if (service.Length == 0)
+        {
+            throw Obj.Bad("asset.cost.service must not be empty");
+        }
+
         var basis = c.OptChoice("basis", Bases) ?? "unknown";
         c.Done();
         if (basis == "unknown" && amount.HasValue)
@@ -211,7 +224,7 @@ internal sealed class Obj
         return _element.TryGetProperty(name, out value) && value.ValueKind != JsonValueKind.Null;
     }
 
-    public string Str(string name) => OptStr(name) ?? throw Bad($"{_where}.{name} is required");
+    public string Str(string name, int max = 2000) => OptStr(name, max) ?? throw Bad($"{_where}.{name} is required");
 
     public string? OptStr(string name, int max = 2000)
     {

@@ -64,25 +64,6 @@ public sealed class RenameTests
     }
 
     [Fact]
-    public void FileEditorMovesAssetAndMetaAndNeverOverwrites()
-    {
-        using var dir = new TempDir();
-        dir.Write("Assets/Art/a b.png", "x");
-        dir.Write("Assets/Art/a b.png.meta", "guid: 1");
-        var editor = new FileAssetEditor(dir.Root);
-        editor.StartAssetEditing();
-        Assert.Equal(string.Empty, editor.MoveAsset("Assets/Art/a b.png", "Assets/Art/a_b.png"));
-        editor.StopAssetEditing();
-        Assert.True(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "a_b.png.meta")));
-        Assert.False(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "a b.png")));
-        Assert.Equal(string.Empty, editor.MoveAsset("Assets/Art/a b.png", "Assets/Art/a_b.png"));
-        Assert.Equal("source missing", editor.MoveAsset("Assets/Art/none.png", "Assets/Art/none2.png"));
-        dir.Write("Assets/Art/c d.png", "y");
-        Assert.Equal("target exists", editor.MoveAsset("Assets/Art/c d.png", "Assets/Art/a_b.png"));
-        Assert.True(File.Exists(Path.Combine(dir.Root, "Assets", "Art", "c d.png")));
-    }
-
-    [Fact]
     public void ApplierRejectsNulls()
     {
         Assert.Throws<ArgumentNullException>(() => RenameApplier.Apply(null!, new FakeEditor(new List<string>())));

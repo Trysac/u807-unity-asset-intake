@@ -12,4 +12,4 @@ Implement a pure C# core (manifest parser, .meta reader, rules, rename planner, 
 
 ## Consequences
 
-The core is testable with dotnet test and needs no Unity. The Unity Editor adapter and UPM package files still have to be written and are untested in Unity (L1). The u512 threshold semantics are assumed (strictly greater than the limit) until shared fixtures confirm them. The schema validator supports only the keywords the two contracts use.
+The core is testable with dotnet test and needs no Unity. The Unity Editor adapter and UPM package were added later: see ADR 0003. The u512 threshold semantics are assumed (strictly greater than the limit) until shared fixtures confirm them. The schema validator supports only the keywords the two contracts use.

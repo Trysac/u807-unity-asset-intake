@@ -21,10 +21,10 @@ public static class Cli
     /// <returns>The exit code.</returns>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, Func<DateTimeOffset> clock)
     {
-        ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
-        ArgumentNullException.ThrowIfNull(clock);
+        Guard.NotNull(args, nameof(args));
+        Guard.NotNull(output, nameof(output));
+        Guard.NotNull(error, nameof(error));
+        Guard.NotNull(clock, nameof(clock));
         try
         {
             return Execute(args, output, clock);
@@ -57,7 +57,6 @@ public static class Cli
         var isImport = args[0] == "import";
         string? manifestPath = null;
         string? rootArg = null;
-        var apply = false;
         var json = false;
         var records = false;
         for (var i = 1; i < args.Count; i++)
@@ -65,8 +64,7 @@ public static class Cli
             switch (args[i])
             {
                 case "--apply":
-                    apply = true;
-                    break;
+                    throw Usage("this command never renames files; use the Unity menu or -executeMethod with -intakeApply");
                 case "--json":
                     json = true;
                     break;
@@ -94,9 +92,9 @@ public static class Cli
         {
             throw Usage("a manifest path is required");
         }
-        if (!isImport && (apply || records))
+        if (!isImport && records)
         {
-            throw Usage("--apply and --records belong to import");
+            throw Usage("--records belongs to import");
         }
         var info = new FileInfo(manifestPath);
         if (!info.Exists)
@@ -132,21 +130,9 @@ public static class Cli
                 }
                 output.WriteLine(array.ToJsonString());
             }
-            if (result.Plan.Ops.Count > 0)
+            foreach (var op in result.Plan.Ops)
             {
-                if (apply)
-                {
-                    var pending = result.Plan.Ops.Where(o => File.Exists(Path.Combine(root, o.From))).ToList();
-                    var done = RenameApplier.Apply(pending, new FileAssetEditor(root));
-                    output.WriteLine($"renamed: {done} asset(s)");
-                }
-                else
-                {
-                    foreach (var op in result.Plan.Ops)
-                    {
-                        output.WriteLine($"plan: {op.From} -> {op.To} (use --apply)");
-                    }
-                }
+                output.WriteLine($"plan: {op.From} -> {op.To} (rename it inside the Unity editor)");
             }
         }
         return result.ExitCode;
