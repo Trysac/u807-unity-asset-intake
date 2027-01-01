@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.UnityAssetIntake</AssemblyName>
+    <RootNamespace>Trysac.UnityAssetIntake</RootNamespace>
+    <PackageId>Trysac.UnityAssetIntake</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Unity editor package and engine-free command that imports assets from a manifest, ships default presets, reports names, size, compression, scale and colour per type and platform, and logs provenance</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u807-unity-asset-intake</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u807-unity-asset-intake</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

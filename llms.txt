@@ -1,0 +1,16 @@
+# unity-asset-intake
+
+> Unity editor package and engine-free command that imports assets from a manifest, ships default presets, reports names, size, compression, scale and colour per type and platform, and logs provenance NuGet package `Trysac.UnityAssetIntake`, namespace `Trysac.UnityAssetIntake`, MIT
+> licensed, .NET >= 10, base class library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
