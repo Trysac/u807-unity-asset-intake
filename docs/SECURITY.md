@@ -2,26 +2,28 @@
 
 ## Threat model
 
-`Trysac.UnityAssetIntake` is a pure library without I/O. The main risks are:
+`Trysac.UnityAssetIntake` is a pure library without network access. It reads manifest text and `.meta` text supplied by the caller; the command line tool reads files and, only with `--apply`, moves them.
 
-- **Supply chain**: a compromised NuGet package, SDK or CI action. Mitigation: base class library
-  only, every package pinned to an exact version with a committed `packages.lock.json` restored in
-  locked mode, `dotnet list package --vulnerable` (the NuGet advisory database) and OSV-Scanner over
-  the lock files in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions, the SDK pinned in `global.json`.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS validation.
-  Mitigation: the .NET analyzers (`latest-recommended`, including the security rules) and nullable
-  warnings as errors, and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep`
-  ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `BinaryFormatter`;
-  never start a shell with untrusted data.
+Defended:
+
+- **Oversized or deeply nested manifests**: the parser rejects input above 1,000,000 characters, JSON depth above 16 and more than 10,000 assets, with code `manifest-invalid`.
+- **Unsafe asset paths**: relative paths containing `..`, drive letters or backslashes are rejected by the schema checks; the report uses paths relative to the checked root.
+- **Unintended modification**: nothing is changed without `--apply`; `--apply` never overwrites or deletes; a rename batch closes the editing scope in a `finally` block.
+- **Invalid provenance or report output**: records and reports are validated against the schema copies before use.
+
+Not defended:
+
+- **Hostile files on disk**: the library does not sandbox reads of the files it is pointed at; the caller chooses the paths.
+- **Symbolic links and race conditions** between the check and `--apply` are not handled.
+- **Secrets or personal data** placed in manifest fields (for example in `source_url`) are copied into reports unchanged.
+- **Cost values** are stored as supplied; the tool does not verify invoices.
+
+## Supply chain
+
+Base class library only, no third-party runtime dependency. Build-time and CI gates (vulnerability audit, secret scanning, analyzers) are described in [STACK.md](STACK.md) and [TESTING.md](TESTING.md).
 
 ## Publishing
 
-Releases are git tags; publishing to nuget.org needs an account and an API key, which are never
-stored in the repository.
+Releases are git tags; publishing to nuget.org needs an account and an API key, which are never stored in the repository.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).

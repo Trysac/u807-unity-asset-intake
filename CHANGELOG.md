@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added manifest-driven Unity asset intake: name, size, compression, scale and colour rules per type and platform, rename planning, provenance records (asset-provenance.v2) and tool reports (tool-report.v1) with exit codes 0, 1, 2 and 3.
 - Initial project structure from the factory utility template.

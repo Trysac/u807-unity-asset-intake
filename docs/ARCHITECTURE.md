@@ -1,31 +1,22 @@
 # Architecture
 
-## Purpose
+`Trysac.UnityAssetIntake` is a manifest-driven import checker for Unity assets. The core is pure (no UnityEngine reference) and is tested with `dotnet test`.
 
-`Trysac.UnityAssetIntake` is a small, dependency-free .NET library: Unity editor package and engine-free command that imports assets from a manifest, ships default presets, reports names, size, compression, scale and colour per type and platform, and logs provenance
+## Layers
 
-## Shape
-
-```text
-caller code --> namespace Trysac.UnityAssetIntake (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
-```
-
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
+| Part | Role |
+|---|---|
+| `ManifestParser` | Strict manifest parser (size limit 1,000,000 characters, JSON depth 16, at most 10,000 assets); errors carry code `manifest-invalid`. |
+| `MetaReader`, `MetaSettingsSource` | Read import settings from `.meta` text only; a setting that is absent stays null (not measured). |
+| `Intake`, `Rules` | Evaluate assets inside the declared folders: `name-has-space`, `name-collision`, `texture-size`, `texture-compression`, `texture-size-uncompressed`, `normal-as-colour`, `colour-space`, `read-write`, `model-scale`, `audio-settings`, `no-limit`. Platform override findings have a subject ending in `@Platform`. |
+| `RenamePlanner`, `RenameApplier`, `IAssetEditor` | Pure rename plan; the applier calls `StartAssetEditing`, and `StopAssetEditing` in a `finally` block exactly once. |
+| `Provenance`, `Schemas`, `SchemaValidator`, `ReportBuilder` | Records of `asset-provenance.v2` and reports of `tool-report.v1`, validated against the schemas (copies in `docs/schemas/`). |
+| `Cli` | `import` and `validate` commands; exit codes 0 pass or advisory, 1 error findings, 2 usage or configuration, 3 not measured. |
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- A missing measure is null, never 0; any null measure gives verdict `not_measured` (exit 3). Empty input is `not_measured`.
+- A limit missing from the limits file is the finding `no-limit`, severity error.
+- The codes `TEXTURE_TOO_LARGE` and `TEXTURE_UNCOMPRESSED` are cited in messages. The threshold is size strictly greater than the limit (assumption, not yet confirmed against the u512 tool).
+- Nothing is modified without `--apply`; files are moved together with their `.meta` (GUID kept), never overwritten or deleted.
+- The Unity Editor adapter (AssetImporter reading, `AssetDatabase.MoveAsset`, menu item, `-executeMethod`) and the UPM package files (`Presets/`, `.meta` files) are not part of this version.
