@@ -1,0 +1,1 @@
+{"tool":"asset-intake","tool_version":"0.1.0","date":"2027-01-01T08:14:56Z","inputs":[{"path":"good.json","sha256":"e89587133cf86f488db236faa49bc00a77b4ce4382959d176541956e9127cff9"}],"config_sha256":"93880a92b2d80fe226795db44a9ad6966b2621c681437a6e9472cc162a0b059d","verdict":"pass","findings":[],"summary":"pass: 5 asset(s), 0 error(s), 0 warning(s), 0 not measured"}
