@@ -1,6 +1,6 @@
 # unity-asset-intake
 
-> **Maturity: L1.** The core and the command line tool are tested with `dotnet test`. The Unity package was compiled and its EditMode tests were run locally in Unity 6000.3.27f1 on Windows; CI does not run Unity.
+> **Level: L2.** Tested on 2027-01-01 with Unity 6000.3.27f1, on Windows. CI does not run the engine. Cases, results and limits: [evidence/2027-01-01](evidence/2027-01-01/README.md).
 
 Manifest-driven verdict on Unity asset imports: names, size, compression, scale, colour space, collisions, plus a provenance record (origin, plan, prompt reference, licence, source, cost) per asset.
 
